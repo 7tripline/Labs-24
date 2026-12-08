@@ -1,0 +1,14 @@
+Auto-merging requirements.txt
+CONFLICT (content): Merge conflict in requirements.txt
+Automatic merge failed; fix conflicts and then commit the result.
+
+--- requirements.txt (до разрешения; фактический локальный прогон) ---
+<<<<<<< HEAD
+click==8.1.8
+rich==13.9.4
+=======
+click==8.1.6
+rich==13.7.1
+pytest==8.3.5
+ruff==0.9.10
+>>>>>>> add-devtools
