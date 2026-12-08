@@ -1,0 +1,191 @@
+openapi: 3.0.3
+info:
+  title: ShortQR API
+  version: 1.0.0
+  description: Учебный контракт сервиса коротких ссылок.
+servers:
+- url: http://localhost:8000
+paths:
+  /links:
+    post:
+      summary: Создать ссылку
+      operationId: createLink
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LinkInput'
+      responses:
+        '201':
+          description: Создано
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '400':
+          description: Invalid input
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '503':
+          description: Allocation unavailable
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /links/{code}:
+    parameters:
+    - name: code
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[0-9a-f]{8}$
+    get:
+      summary: Метаданные ссылки
+      operationId: getLink
+      responses:
+        '200':
+          description: Метаданные
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Link'
+        '404':
+          description: Link not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+    delete:
+      summary: Удалить ссылку
+      operationId: deleteLink
+      responses:
+        '204':
+          description: Удалено
+        '404':
+          description: Link not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /links/{code}/stats:
+    parameters:
+    - name: code
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[0-9a-f]{8}$
+    get:
+      summary: Статистика переходов
+      operationId: getStats
+      responses:
+        '200':
+          description: Статистика
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Stats'
+        '404':
+          description: Link not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /r/{code}:
+    parameters:
+    - name: code
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: ^[0-9a-f]{8}$
+    get:
+      summary: Перейти по ссылке
+      operationId: resolveLink
+      responses:
+        '302':
+          description: Redirect
+          headers:
+            Location:
+              required: true
+              schema:
+                type: string
+                format: uri
+        '404':
+          description: Link not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  schemas:
+    LinkInput:
+      type: object
+      required:
+      - url
+      properties:
+        url:
+          type: string
+          format: uri
+          pattern: ^https?://
+          example: https://example.com/catalog
+        ttl_seconds:
+          type: integer
+          minimum: 60
+          maximum: 2592000
+          example: 3600
+    Link:
+      type: object
+      required:
+      - code
+      - url
+      - short_url
+      - expires_at
+      properties:
+        code:
+          type: string
+          pattern: ^[0-9a-f]{8}$
+          example: a1b2c3d4
+        url:
+          type: string
+          format: uri
+          pattern: ^https?://
+          example: https://example.com/catalog
+        short_url:
+          type: string
+          format: uri
+          example: http://localhost:8000/r/a1b2c3d4
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+    Stats:
+      type: object
+      required:
+      - code
+      - clicks
+      - expires_at
+      properties:
+        code:
+          type: string
+          pattern: ^[0-9a-f]{8}$
+          example: a1b2c3d4
+        clicks:
+          type: integer
+          minimum: 0
+          example: 3
+        expires_at:
+          type: string
+          format: date-time
+          nullable: true
+    Error:
+      type: object
+      required:
+      - detail
+      properties:
+        detail:
+          type: string
